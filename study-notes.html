@@ -26,6 +26,14 @@ button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.danger { color: var(--danger); }
 button:disabled { opacity: .5; cursor: default; }
+button.google { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; padding: 9px 18px; }
+nav h4 { margin: 14px 10px 4px; font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .05em; }
+nav h4:first-child { margin-top: 0; }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; margin-right: 6px; flex: none; }
+a.person { color: var(--text); font-weight: 700; cursor: pointer; }
+a.person:hover { color: var(--accent); }
+a.session-tag { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--chip); color: var(--muted); cursor: pointer; }
+a.session-tag:hover { color: var(--accent); text-decoration: none; }
 input[type="email"], input[type="text"], select { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
 
 header { position: sticky; top: 0; z-index: 20; background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 20px; }
@@ -115,6 +123,7 @@ nav .wk { color: var(--muted); font-size: 12px; margin-right: 6px; }
     <ol>
       <li>到 supabase.com 建立專案。</li>
       <li>SQL Editor 貼上 repo 裡的 <code>supabase/study-notes.sql</code> 執行，並在最下面加入成員 Email。</li>
+      <li>Google Cloud Console（個人 Gmail 帳號也可以）建立 OAuth Client（Web application），Authorized redirect URI 填 <code>https://&lt;project-ref&gt;.supabase.co/auth/v1/callback</code>；把 Client ID / Secret 填到 Supabase → Authentication → Sign In / Providers → Google 並啟用。</li>
       <li>Authentication → URL Configuration：Site URL 和 Redirect URLs 加上這個頁面的網址。</li>
       <li>GitHub repo → Settings → Secrets and variables → Actions → <b>Variables</b>：新增 <code>SUPABASE_URL</code>（Project URL）和 <code>SUPABASE_PUBLISHABLE_KEY</code>（<code>sb_publishable_…</code>），部署時會自動填進頁面。publishable key 本來就是公開用的，資料靠 Row Level Security 和成員名單保護；<b>secret key 絕對不要放</b>。</li>
     </ol>
@@ -125,11 +134,13 @@ nav .wk { color: var(--muted); font-size: 12px; margin-right: 6px; }
 <div class="layout hidden" id="loginView" style="grid-template-columns: 1fr; max-width: 520px;">
   <div class="panel">
     <h2>登入讀書會紀錄</h2>
-    <p class="muted">輸入讀書會名單上的 Email，我們會寄一封登入連結給你，不需要密碼。</p>
-    <form id="loginForm" class="editor-bar">
-      <input type="email" id="email" required placeholder="you@example.com" style="flex:1; min-width: 220px;">
-      <button class="primary" type="submit" id="loginBtn">寄登入連結</button>
-    </form>
+    <p class="muted">用 Google 帳號登入；帳號的 Email 要在讀書會名單上才看得到紀錄。</p>
+    <div class="editor-bar">
+      <button class="google" type="button" id="loginBtn">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        用 Google 登入
+      </button>
+    </div>
   </div>
 </div>
 
@@ -221,38 +232,38 @@ const SUPABASE_ANON_KEY = '__SUPABASE_PUBLISHABLE_KEY__';
   };
 
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_URL.startsWith('__') || SUPABASE_ANON_KEY.startsWith('__')) { show('setupView'); return; }
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce' } });
 
   let user = null;
   let notes = [];
-  let current = (location.hash.slice(1) && SESSIONS.some((s) => s.id === location.hash.slice(1))) ? location.hash.slice(1) : SESSIONS[0].id;
+  // 檢視：場次（#s03）或成員（#u=<user id>）
+  const parseHash = (h) => {
+    const v = h.replace(/^#/, '');
+    if (v.startsWith('u=')) return { type: 'user', id: v.slice(2) };
+    return { type: 'session', id: SESSIONS.some((x) => x.id === v) ? v : SESSIONS[0].id };
+  };
+  let view = parseHash(location.hash);
+  let current = view.type === 'session' ? view.id : SESSIONS[0].id; // 撰寫紀錄時要掛在哪一場
   let editingId = null;
   let quill = null;
   let channel = null;
 
   // ---------- 登入 ----------
-  $('#loginForm').onsubmit = async (e) => {
-    e.preventDefault();
+  // Google 登入完會回到這頁；記住原本看的畫面
+  const RETURN_KEY = 'study-notes:return-hash';
+  const back = sessionStorage.getItem(RETURN_KEY);
+  if (back) { sessionStorage.removeItem(RETURN_KEY); view = parseHash(back); if (view.type === 'session') current = view.id; history.replaceState(null, '', location.pathname + back); }
+  const oauthErr = new URLSearchParams(location.search).get('error_description');
+  if (oauthErr) { setTimeout(() => toast('登入失敗：' + oauthErr), 0); history.replaceState(null, '', location.pathname); }
+
+  $('#loginBtn').onclick = async () => {
     const btn = $('#loginBtn'); btn.disabled = true;
-    const { error } = await sb.auth.signInWithOtp({
-      email: $('#email').value.trim(),
-      options: { emailRedirectTo: location.origin + location.pathname },
+    sessionStorage.setItem(RETURN_KEY, location.hash);
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } },
     });
-    if (error) {
-      btn.disabled = false;
-      const limited = /rate limit/i.test(error.message);
-      toast(limited ? '寄信次數已達上限，請過一段時間再試（不要連按）' : '寄送失敗：' + error.message);
-      return;
-    }
-    toast('已寄出，請到信箱點登入連結（也看一下垃圾郵件）');
-    // 冷卻 60 秒，避免連按把寄信額度用完
-    let left = 60;
-    const tick = () => {
-      if (left <= 0) { btn.disabled = false; btn.textContent = '寄登入連結'; return; }
-      btn.textContent = `已寄出（${left--} 秒後可重寄）`;
-      setTimeout(tick, 1000);
-    };
-    tick();
+    if (error) { btn.disabled = false; toast('登入失敗：' + error.message); }
   };
   $('#logoutBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
@@ -354,41 +365,86 @@ const SUPABASE_ANON_KEY = '__SUPABASE_PUBLISHABLE_KEY__';
   }
 
   // ---------- 畫面 ----------
+  // 成員：從紀錄的作者整理出來（自己永遠在第一個）
+  const myName = () => notes.find((x) => x.author_id === user.id)?.author_name || user.user_metadata?.full_name || user.email;
+  function people() {
+    const map = new Map([[user.id, { id: user.id, name: myName(), count: 0 }]]);
+    notes.forEach((n) => {
+      if (!map.has(n.author_id)) map.set(n.author_id, { id: n.author_id, name: n.author_name, count: 0 });
+      map.get(n.author_id).count++;
+    });
+    const [me, ...rest] = map.values();
+    return [me, ...rest.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'))];
+  }
+  const initial = (name) => esc([...(name || '?').trim()][0]?.toUpperCase() ?? '?');
+  const sessionLabel = (id) => { const s = SESSIONS.find((x) => x.id === id); return s ? (s.week ? s.week + ' ' : '') + s.title : id; };
+
+  function go(next) {
+    view = next;
+    if (view.type === 'session') current = view.id;
+    history.replaceState(null, '', view.type === 'session' ? '#' + view.id : '#u=' + view.id);
+    resetComposer(); render(); scrollTo({ top: 0 });
+  }
+
   function render() {
-    $('#nav').innerHTML = SESSIONS.map((s) => {
+    const ppl = people();
+    $('#nav').innerHTML = '<h4>場次</h4>' + SESSIONS.map((s) => {
       const n = notes.filter((x) => x.session === s.id).length;
-      return `<a data-id="${s.id}" class="${s.id === current ? 'active' : ''}"><span>${s.week ? `<span class="wk">${s.week}</span>` : ''}${esc(s.title)}</span><span class="count">${n || ''}</span></a>`;
+      const on = view.type === 'session' && view.id === s.id;
+      return `<a data-id="${s.id}" class="${on ? 'active' : ''}"><span>${s.week ? `<span class="wk">${s.week}</span>` : ''}${esc(s.title)}</span><span class="count">${n || ''}</span></a>`;
+    }).join('') + '<h4>成員</h4>' + ppl.map((p) => {
+      const on = view.type === 'user' && view.id === p.id;
+      return `<a data-user="${esc(p.id)}" class="${on ? 'active' : ''}"><span style="display:flex;align-items:center;"><span class="avatar">${initial(p.name)}</span>${esc(p.name)}${p.id === user.id ? '（我）' : ''}</span><span class="count">${p.count || ''}</span></a>`;
     }).join('');
 
-    const s = SESSIONS.find((x) => x.id === current);
-    $('#sessionTitle').textContent = (s.week ? s.week + '　' : '') + s.title;
-    $('#sessionDesc').textContent = s.desc;
+    let list;
+    if (view.type === 'user') {
+      const p = ppl.find((x) => x.id === view.id) ?? { name: '（找不到這位成員）', count: 0 };
+      $('#sessionTitle').textContent = `${p.name}${view.id === user.id ? '（我）' : ''} 的紀錄`;
+      $('#sessionDesc').textContent = `共 ${p.count} 則，依場次排列；點場次標籤可以回到該次聚會。`;
+      $('#composer').classList.add('hidden');
+      const order = (id) => { const i = SESSIONS.findIndex((x) => x.id === id); return i < 0 ? 999 : i; };
+      list = notes.filter((x) => x.author_id === view.id)
+        .sort((a, b) => order(a.session) - order(b.session) || a.created_at.localeCompare(b.created_at));
+    } else {
+      const s = SESSIONS.find((x) => x.id === view.id);
+      $('#sessionTitle').textContent = (s.week ? s.week + '　' : '') + s.title;
+      $('#sessionDesc').textContent = s.desc;
+      $('#composer').classList.remove('hidden');
+      // 會議總結排最前，其餘照時間
+      list = notes.filter((x) => x.session === view.id)
+        .sort((a, b) => (a.kind === 'summary' ? 0 : 1) - (b.kind === 'summary' ? 0 : 1) || a.created_at.localeCompare(b.created_at));
+    }
 
-    // 會議總結排最前，其餘照時間
-    const list = notes.filter((x) => x.session === current)
-      .sort((a, b) => (a.kind === 'summary' ? 0 : 1) - (b.kind === 'summary' ? 0 : 1) || a.created_at.localeCompare(b.created_at));
+    const emptyText = view.type === 'user' ? '還沒有寫過紀錄。' : '這次聚會還沒有紀錄，來寫第一則吧。';
     $('#notes').innerHTML = list.length ? list.map((n) => `
       <article class="note-card ${n.kind}">
         <div class="note-meta">
-          <b>${esc(n.author_name)}</b>
+          <span class="avatar">${initial(n.author_name)}</span><a class="person" data-user="${esc(n.author_id)}">${esc(n.author_name)}</a>
+          ${view.type === 'user' ? `<a class="session-tag" data-id="${esc(n.session)}">${esc(sessionLabel(n.session))}</a>` : ''}
           <span class="badge ${n.kind}">${KIND_LABEL[n.kind] ?? n.kind}</span>
           <span>${fmt(n.created_at)}${n.updated_at && n.updated_at.slice(0, 19) !== n.created_at.slice(0, 19) ? '（已編輯）' : ''}</span>
           ${n.author_id === user.id ? `<span class="actions"><button data-edit="${n.id}">編輯</button><button class="danger" data-del="${n.id}">刪除</button></span>` : ''}
         </div>
         <div class="note-body ql-editor" style="padding: 8px 0 0;">${clean(n.content_html)}</div>
-      </article>`).join('') : '<div class="empty">這次聚會還沒有紀錄，來寫第一則吧。</div>';
+      </article>`).join('') : `<div class="empty">${emptyText}</div>`;
   }
 
-  $('#nav').addEventListener('click', (e) => {
-    const a = e.target.closest('a[data-id]'); if (!a) return;
-    current = a.dataset.id; history.replaceState(null, '', '#' + current);
-    resetComposer(); render();
-  });
+  const navClick = (e) => {
+    const s = e.target.closest('a[data-id]');
+    const u = e.target.closest('a[data-user]');
+    if (s) { go({ type: 'session', id: s.dataset.id }); return true; }
+    if (u) { go({ type: 'user', id: u.dataset.user }); return true; }
+    return false;
+  };
+  $('#nav').addEventListener('click', navClick);
   $('#notes').addEventListener('click', async (e) => {
+    if (navClick(e)) return;
     const edit = e.target.closest('[data-edit]');
     const del = e.target.closest('[data-del]');
     if (edit) {
       const n = notes.find((x) => x.id === edit.dataset.edit);
+      if (view.type === 'user') go({ type: 'session', id: n.session });
       editingId = n.id;
       $('#kind').value = n.kind;
       setEditorHTML(n.content_html);
