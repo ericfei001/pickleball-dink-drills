@@ -26,7 +26,6 @@ button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.danger { color: var(--danger); }
 button:disabled { opacity: .5; cursor: default; }
-button.google { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; padding: 9px 18px; }
 input[type="email"], input[type="text"], select { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
 
 header { position: sticky; top: 0; z-index: 20; background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 20px; }
@@ -116,7 +115,6 @@ nav .wk { color: var(--muted); font-size: 12px; margin-right: 6px; }
     <ol>
       <li>到 supabase.com 建立專案。</li>
       <li>SQL Editor 貼上 repo 裡的 <code>supabase/study-notes.sql</code> 執行，並在最下面加入成員 Email。</li>
-      <li>Google Cloud Console 建立 OAuth Client（Web application），Authorized redirect URI 填 <code>https://&lt;project-ref&gt;.supabase.co/auth/v1/callback</code>；把 Client ID / Secret 填到 Supabase → Authentication → Sign In / Providers → Google 並啟用。</li>
       <li>Authentication → URL Configuration：Site URL 和 Redirect URLs 加上這個頁面的網址。</li>
       <li>GitHub repo → Settings → Secrets and variables → Actions → <b>Variables</b>：新增 <code>SUPABASE_URL</code>（Project URL）和 <code>SUPABASE_PUBLISHABLE_KEY</code>（<code>sb_publishable_…</code>），部署時會自動填進頁面。publishable key 本來就是公開用的，資料靠 Row Level Security 和成員名單保護；<b>secret key 絕對不要放</b>。</li>
     </ol>
@@ -127,13 +125,11 @@ nav .wk { color: var(--muted); font-size: 12px; margin-right: 6px; }
 <div class="layout hidden" id="loginView" style="grid-template-columns: 1fr; max-width: 520px;">
   <div class="panel">
     <h2>登入讀書會紀錄</h2>
-    <p class="muted">用公司 Google 帳號登入；帳號要在讀書會名單上才看得到紀錄。</p>
-    <div class="editor-bar">
-      <button class="google" type="button" id="loginBtn">
-        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-        用 Google 登入
-      </button>
-    </div>
+    <p class="muted">輸入讀書會名單上的 Email，我們會寄一封登入連結給你，不需要密碼。</p>
+    <form id="loginForm" class="editor-bar">
+      <input type="email" id="email" required placeholder="you@example.com" style="flex:1; min-width: 220px;">
+      <button class="primary" type="submit" id="loginBtn">寄登入連結</button>
+    </form>
   </div>
 </div>
 
@@ -225,7 +221,7 @@ const SUPABASE_ANON_KEY = '__SUPABASE_PUBLISHABLE_KEY__';
   };
 
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_URL.startsWith('__') || SUPABASE_ANON_KEY.startsWith('__')) { show('setupView'); return; }
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce' } });
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let user = null;
   let notes = [];
@@ -235,24 +231,28 @@ const SUPABASE_ANON_KEY = '__SUPABASE_PUBLISHABLE_KEY__';
   let channel = null;
 
   // ---------- 登入 ----------
-  // Google 登入完回到這頁；記住原本看的場次
-  const RETURN_KEY = 'study-notes:return-session';
-  const back = sessionStorage.getItem(RETURN_KEY);
-  if (back && SESSIONS.some((s) => s.id === back)) { current = back; sessionStorage.removeItem(RETURN_KEY); }
-  const oauthErr = new URLSearchParams(location.search).get('error_description');
-  if (oauthErr) { setTimeout(() => toast('登入失敗：' + oauthErr), 0); history.replaceState(null, '', location.pathname); }
-
-  $('#loginBtn').onclick = async () => {
+  $('#loginForm').onsubmit = async (e) => {
+    e.preventDefault();
     const btn = $('#loginBtn'); btn.disabled = true;
-    sessionStorage.setItem(RETURN_KEY, current);
-    const { error } = await sb.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: location.origin + location.pathname,
-        queryParams: { hd: 'alleypin.com', prompt: 'select_account' }, // 帳號選單只列公司帳號；真正的權限由成員名單控管
-      },
+    const { error } = await sb.auth.signInWithOtp({
+      email: $('#email').value.trim(),
+      options: { emailRedirectTo: location.origin + location.pathname },
     });
-    if (error) { btn.disabled = false; toast('登入失敗：' + error.message); }
+    if (error) {
+      btn.disabled = false;
+      const limited = /rate limit/i.test(error.message);
+      toast(limited ? '寄信次數已達上限，請過一段時間再試（不要連按）' : '寄送失敗：' + error.message);
+      return;
+    }
+    toast('已寄出，請到信箱點登入連結（也看一下垃圾郵件）');
+    // 冷卻 60 秒，避免連按把寄信額度用完
+    let left = 60;
+    const tick = () => {
+      if (left <= 0) { btn.disabled = false; btn.textContent = '寄登入連結'; return; }
+      btn.textContent = `已寄出（${left--} 秒後可重寄）`;
+      setTimeout(tick, 1000);
+    };
+    tick();
   };
   $('#logoutBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
