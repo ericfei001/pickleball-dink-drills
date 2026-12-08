@@ -1,0 +1,60 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build site and inject Supabase config
+        env:
+          # Repo variables (Settings → Secrets and variables → Actions → Variables).
+          # Only the publishable key belongs here; it ends up in the public page.
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          rsync -a --exclude '.git' --exclude '.github' --exclude 'supabase' ./ _site/
+
+          if [[ "$SUPABASE_PUBLISHABLE_KEY" == sb_secret_* ]]; then
+            echo "::error::SUPABASE_PUBLISHABLE_KEY is a secret key. Never publish it; use the sb_publishable_ key."
+            exit 1
+          fi
+
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "::warning::SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is not set; study-notes.html will show the setup screen."
+          else
+            [[ "$SUPABASE_URL" =~ ^https://[a-z0-9-]+\.supabase\.co$ ]] || { echo "::error::SUPABASE_URL must look like https://<project-ref>.supabase.co"; exit 1; }
+            [[ "$SUPABASE_PUBLISHABLE_KEY" =~ ^sb_publishable_[A-Za-z0-9_-]+$ ]] || { echo "::error::SUPABASE_PUBLISHABLE_KEY must start with sb_publishable_"; exit 1; }
+            sed -i \
+              -e "s|__SUPABASE_URL__|${SUPABASE_URL}|" \
+              -e "s|__SUPABASE_PUBLISHABLE_KEY__|${SUPABASE_PUBLISHABLE_KEY}|" \
+              _site/study-notes.html
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

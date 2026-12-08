@@ -116,7 +116,7 @@ nav .wk { color: var(--muted); font-size: 12px; margin-right: 6px; }
       <li>到 supabase.com 建立專案。</li>
       <li>SQL Editor 貼上 repo 裡的 <code>supabase/study-notes.sql</code> 執行，並在最下面加入成員 Email。</li>
       <li>Authentication → URL Configuration：Site URL 和 Redirect URLs 加上這個頁面的網址。</li>
-      <li>Project Settings → API：把 Project URL 和 <code>anon</code> public key 填進本檔案最上方 script 的 <code>SUPABASE_URL</code>、<code>SUPABASE_ANON_KEY</code>。anon key 本來就是公開用的，資料靠 Row Level Security 和成員名單保護。</li>
+      <li>GitHub repo → Settings → Secrets and variables → Actions → <b>Variables</b>：新增 <code>SUPABASE_URL</code>（Project URL）和 <code>SUPABASE_PUBLISHABLE_KEY</code>（<code>sb_publishable_…</code>），部署時會自動填進頁面。publishable key 本來就是公開用的，資料靠 Row Level Security 和成員名單保護；<b>secret key 絕對不要放</b>。</li>
     </ol>
   </div>
 </div>
@@ -177,9 +177,10 @@ nav .wk { color: var(--muted); font-size: 12px; margin-right: 6px; }
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
 <script>
-// ===== 設定：填入 Supabase 專案的 Project URL 與 anon public key =====
-const SUPABASE_URL = '';
-const SUPABASE_ANON_KEY = '';
+// ===== 設定：部署時由 GitHub Actions 從 repo 變數 SUPABASE_URL、SUPABASE_PUBLISHABLE_KEY 填入 =====
+// 只能放 publishable key（sb_publishable_…），絕對不要放 secret key
+const SUPABASE_URL = '__SUPABASE_URL__';
+const SUPABASE_ANON_KEY = '__SUPABASE_PUBLISHABLE_KEY__';
 
 (() => {
   // 讀書會場次（對應學習地圖「每週進度」的 15 次聚會）
@@ -219,7 +220,7 @@ const SUPABASE_ANON_KEY = '';
     document.documentElement.dataset.theme = next; localStorage.setItem(THEME_KEY, next);
   };
 
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) { show('setupView'); return; }
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_URL.startsWith('__') || SUPABASE_ANON_KEY.startsWith('__')) { show('setupView'); return; }
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let user = null;
