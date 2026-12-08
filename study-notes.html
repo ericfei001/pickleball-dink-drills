@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>讀書會紀錄｜AI Engineer 學習地圖</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+<style>
+:root {
+  --bg: #f7f7f8; --panel: #ffffff; --text: #1d1d1f; --muted: #6b6b73; --border: #e3e3e8;
+  --accent: #2f5bea; --accent-soft: #e8eefd; --ok: #1f9d55; --ok-soft: #e3f5ea; --warn-soft: #fff6e0;
+  --chip: #f0f0f3; --danger: #c93030; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.04);
+}
+[data-theme="dark"] {
+  --bg: #121214; --panel: #1b1b1f; --text: #ececf1; --muted: #9a9aa5; --border: #2c2c33;
+  --accent: #7b9bff; --accent-soft: #232a45; --ok: #4cc38a; --ok-soft: #1a3328; --warn-soft: #33301f;
+  --chip: #26262c; --danger: #ff7b7b; --shadow: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--chip); padding: 1px 5px; border-radius: 4px; }
+button { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 8px; cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--danger); }
+button:disabled { opacity: .5; cursor: default; }
+input[type="email"], input[type="text"], select { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
+
+header { position: sticky; top: 0; z-index: 20; background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 20px; }
+.head-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+h1 { font-size: 18px; margin: 0; white-space: nowrap; }
+.tabs { display: flex; gap: 4px; }
+.tabs a { padding: 5px 12px; border-radius: 99px; color: var(--muted); font-size: 14px; }
+.tabs a:hover { background: var(--chip); text-decoration: none; }
+.tabs a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.spacer { flex: 1; }
+#who { color: var(--muted); font-size: 13px; }
+
+.layout { display: grid; grid-template-columns: 260px 1fr; gap: 24px; max-width: 1200px; margin: 0 auto; padding: 20px; }
+nav { position: sticky; top: 80px; align-self: start; max-height: calc(100vh - 100px); overflow: auto; }
+nav a { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; color: var(--text); font-size: 13.5px; cursor: pointer; }
+nav a:hover { background: var(--chip); text-decoration: none; }
+nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+nav .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+nav .wk { color: var(--muted); font-size: 12px; margin-right: 6px; }
+
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.panel h2 { font-size: 18px; margin: 0 0 4px; }
+.muted { color: var(--muted); font-size: 13.5px; }
+.note-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.note-card.summary { border-left: 4px solid var(--accent); }
+.note-card.question { border-left: 4px solid #e6a700; }
+.note-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.note-meta b { color: var(--text); }
+.note-meta .actions { margin-left: auto; display: flex; gap: 6px; }
+.note-meta .actions button { font-size: 12px; padding: 3px 9px; }
+.badge { font-size: 11px; padding: 1px 7px; border-radius: 4px; background: var(--chip); color: var(--muted); }
+.badge.summary { background: var(--accent-soft); color: var(--accent); }
+.badge.question { background: #fff2e0; color: #b25f00; }
+.note-body { overflow-wrap: anywhere; }
+.note-body img { max-width: 100%; }
+.note-body pre { background: var(--chip); padding: 10px 12px; border-radius: 8px; overflow: auto; }
+.note-body blockquote { margin: 6px 0; padding-left: 12px; border-left: 3px solid var(--border); color: var(--muted); }
+
+.editor-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+#editor { min-height: 180px; font-size: 15px; }
+.ql-toolbar.ql-snow, .ql-container.ql-snow { border-color: var(--border); }
+.ql-toolbar.ql-snow { border-radius: 8px 8px 0 0; background: var(--bg); }
+.ql-container.ql-snow { border-radius: 0 0 8px 8px; background: var(--panel); font-family: inherit; }
+[data-theme="dark"] .ql-snow .ql-stroke { stroke: var(--text); }
+[data-theme="dark"] .ql-snow .ql-fill { fill: var(--text); }
+[data-theme="dark"] .ql-snow .ql-picker { color: var(--text); }
+[data-theme="dark"] .ql-editor.ql-blank::before { color: var(--muted); }
+#draftState { font-size: 12px; color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 30px 0; }
+.hidden { display: none !important; }
+.setup ol { padding-left: 20px; }
+.setup li { margin-bottom: 6px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50; }
+.toast.show { opacity: 1; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  nav { position: static; max-height: none; display: flex; overflow-x: auto; gap: 4px; }
+  nav a { flex: none; }
+}
+@media print {
+  header, nav, #composer, .actions { display: none !important; }
+  .layout { display: block; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <h1>AI Engineer 學習地圖</h1>
+    <div class="tabs">
+      <a href="AI-Engineer-學習地圖.html">學習地圖</a>
+      <a href="study-notes.html" class="on">📝 讀書會紀錄</a>
+    </div>
+    <div class="spacer"></div>
+    <span id="who"></span>
+    <button id="logoutBtn" class="hidden">登出</button>
+    <button id="themeBtn" title="切換深色模式">🌓</button>
+  </div>
+</header>
+
+<!-- 尚未設定 Supabase -->
+<div class="layout hidden" id="setupView" style="grid-template-columns: 1fr; max-width: 800px;">
+  <div class="panel setup">
+    <h2>還沒連上資料庫</h2>
+    <p class="muted">紀錄要存在 Supabase（免費方案即可），設定一次就好：</p>
+    <ol>
+      <li>到 supabase.com 建立專案。</li>
+      <li>SQL Editor 貼上 repo 裡的 <code>supabase/study-notes.sql</code> 執行，並在最下面加入成員 Email。</li>
+      <li>Authentication → URL Configuration：Site URL 和 Redirect URLs 加上這個頁面的網址。</li>
+      <li>Project Settings → API：把 Project URL 和 <code>anon</code> public key 填進本檔案最上方 script 的 <code>SUPABASE_URL</code>、<code>SUPABASE_ANON_KEY</code>。anon key 本來就是公開用的，資料靠 Row Level Security 和成員名單保護。</li>
+    </ol>
+  </div>
+</div>
+
+<!-- 登入 -->
+<div class="layout hidden" id="loginView" style="grid-template-columns: 1fr; max-width: 520px;">
+  <div class="panel">
+    <h2>登入讀書會紀錄</h2>
+    <p class="muted">輸入讀書會名單上的 Email，我們會寄一封登入連結給你，不需要密碼。</p>
+    <form id="loginForm" class="editor-bar">
+      <input type="email" id="email" required placeholder="you@example.com" style="flex:1; min-width: 220px;">
+      <button class="primary" type="submit" id="loginBtn">寄登入連結</button>
+    </form>
+  </div>
+</div>
+
+<!-- 已登入但不在名單 -->
+<div class="layout hidden" id="deniedView" style="grid-template-columns: 1fr; max-width: 520px;">
+  <div class="panel">
+    <h2>你還不在讀書會名單上</h2>
+    <p class="muted">已用 <b id="deniedEmail"></b> 登入，但這個 Email 還沒加入名單。請請管理員把你加進 <code>study_members</code>，加好後重新整理即可。</p>
+  </div>
+</div>
+
+<!-- 主畫面 -->
+<div class="layout hidden" id="appView">
+  <nav id="nav"></nav>
+  <main>
+    <div class="panel">
+      <h2 id="sessionTitle"></h2>
+      <div class="muted" id="sessionDesc"></div>
+    </div>
+    <div id="notes"></div>
+    <div class="panel" id="composer">
+      <div class="editor-bar">
+        <b id="composerTitle">新增紀錄</b>
+        <select id="kind">
+          <option value="note">個人心得</option>
+          <option value="summary">會議總結</option>
+          <option value="question">問題</option>
+        </select>
+        <button id="templateBtn" type="button">插入總結範本</button>
+        <span class="spacer"></span>
+        <span id="draftState"></span>
+      </div>
+      <div id="editor"></div>
+      <div class="editor-bar">
+        <button class="primary" id="saveBtn">送出</button>
+        <button id="cancelBtn" class="hidden">取消編輯</button>
+        <span class="muted">草稿會自動存在這台電腦，送出後所有成員都看得到。</span>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+<script>
+// ===== 設定：填入 Supabase 專案的 Project URL 與 anon public key =====
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+
+(() => {
+  // 讀書會場次（對應學習地圖「每週進度」的 15 次聚會）
+  const SESSIONS = [
+    { id: 's01', week: 'W2', title: '#1 開場', desc: '一起用三家模型跑 llm.ts；資料規則、key 上限、study/ai-lab 分支；排導讀人' },
+    { id: 's02', week: 'W5', title: '#2 LLM 基礎', desc: '導讀 token、context window、取樣參數；比較 Gemini / Groq / Ollama' },
+    { id: 's03', week: 'W8', title: '#3 結構化輸出與 function calling', desc: '導讀；討論 1Talk Copilot streamQuery 改成 SSE 串流' },
+    { id: 's04', week: 'W12', title: '#4 Prompt 擂台', desc: '比各自 prompt 的準確率，討論為什麼某版比較好' },
+    { id: 's05', week: 'W16', title: '#5 Context 與記憶', desc: 'Clinic Copilot 對話裁切與 composeAgentUserId 案例；哪些病患資訊不能記' },
+    { id: 's06', week: 'W20', title: '#6 pgvector 動手', desc: '合成病患提問分群，找 FAQ 缺口' },
+    { id: 's07', week: 'W24', title: '#7 RAG 切塊與 reranking', desc: '比較兩種切塊策略的命中率；要不要加 reranking' },
+    { id: 's08', week: 'W27', title: '#8 評測', desc: '人工 vs LLM 評審一致率；conversation-accuracy 接進 CI' },
+    { id: 's09', week: 'W30', title: '#9 Agent vs workflow', desc: '拆解 Clinic Copilot 的 ADK skills 與 SequentialAgent' },
+    { id: 's10', week: 'W33', title: '#10 寫 MCP server', desc: '一起寫 MCP server，用 Inspector 測，接上 Claude Code' },
+    { id: 's11', week: 'W36', title: '#11 Okayama MCP 導覽', desc: 'Okayama MCP server、resources / prompts、人工核准流程' },
+    { id: 's12', week: 'W39', title: '#12 紅隊之夜', desc: '分組攻擊對方的 /lab 應用，成功的收進紅隊題庫' },
+    { id: 's13', week: 'W41', title: '#13 Tracing', desc: '從 trace 找出最慢的一步；對照 /b2b/ai 成本統計' },
+    { id: 's14', week: 'W43', title: '#14 Lightning talks', desc: '每人 5 分鐘分享自學成果' },
+    { id: 's15', week: 'W45', title: '#15 成果發表', desc: 'demo 實作題或 skill；整理可以提案進產品的清單' },
+    { id: 'other', week: '', title: '其他／臨時討論', desc: '不屬於任何一次聚會的筆記、問題、好文章' },
+  ];
+  const KIND_LABEL = { summary: '會議總結', note: '個人心得', question: '問題' };
+  const SUMMARY_TEMPLATE = `<h2>會議總結</h2><p><strong>日期：</strong></p><p><strong>出席：</strong></p><p><strong>導讀人／記錄人：</strong></p><h3>導讀重點</h3><ul><li></li></ul><h3>討論結論</h3><ul><li></li></ul><h3>可以用在 Okayama 的點子</h3><ul><li></li></ul><h3>待辦與認領</h3><ul><li></li></ul><p><strong>下次導讀人：</strong></p>`;
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (msg) => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); };
+  const show = (id) => ['setupView', 'loginView', 'deniedView', 'appView'].forEach((v) => $('#' + v).classList.toggle('hidden', v !== id));
+  const fmt = (iso) => new Date(iso).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
+  const clean = (html) => DOMPurify.sanitize(html, { ADD_ATTR: ['target'], FORBID_TAGS: ['style', 'form', 'input'] });
+
+  // 主題沿用學習地圖的設定
+  const THEME_KEY = 'aie-learning-map-v1:theme';
+  document.documentElement.dataset.theme = localStorage.getItem(THEME_KEY) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  $('#themeBtn').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next; localStorage.setItem(THEME_KEY, next);
+  };
+
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) { show('setupView'); return; }
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let user = null;
+  let notes = [];
+  let current = (location.hash.slice(1) && SESSIONS.some((s) => s.id === location.hash.slice(1))) ? location.hash.slice(1) : SESSIONS[0].id;
+  let editingId = null;
+  let quill = null;
+  let channel = null;
+
+  // ---------- 登入 ----------
+  $('#loginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = $('#loginBtn'); btn.disabled = true;
+    const { error } = await sb.auth.signInWithOtp({
+      email: $('#email').value.trim(),
+      options: { emailRedirectTo: location.origin + location.pathname },
+    });
+    btn.disabled = false;
+    toast(error ? '寄送失敗：' + error.message : '已寄出，請到信箱點登入連結');
+  };
+  $('#logoutBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+  async function enter(session) {
+    user = session?.user ?? null;
+    $('#logoutBtn').classList.toggle('hidden', !user);
+    $('#who').textContent = user ? user.email : '';
+    if (!user) { show('loginView'); return; }
+
+    const { data: isMember, error } = await sb.rpc('is_study_member');
+    if (error) { toast('讀取名單失敗：' + error.message); return; }
+    if (!isMember) { $('#deniedEmail').textContent = user.email; show('deniedView'); return; }
+
+    show('appView');
+    if (!quill) initEditor();
+    await loadNotes();
+    subscribe();
+  }
+
+  // ---------- 編輯器 ----------
+  function initEditor() {
+    quill = new Quill('#editor', {
+      theme: 'snow',
+      placeholder: '寫下這次讀書會的重點、心得或問題…',
+      modules: {
+        toolbar: [
+          [{ header: [2, 3, false] }],
+          ['bold', 'italic', 'underline', 'strike'],
+          [{ list: 'ordered' }, { list: 'bullet' }, { list: 'check' }],
+          ['blockquote', 'code-block', 'link'],
+          ['clean'],
+        ],
+      },
+    });
+    let draftTimer;
+    quill.on('text-change', () => {
+      if (editingId) return; // 編輯既有紀錄時不存草稿
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => {
+        const key = draftKey();
+        if (quill.getText().trim()) { localStorage.setItem(key, quill.getSemanticHTML()); $('#draftState').textContent = '草稿已存在這台電腦'; }
+        else { localStorage.removeItem(key); $('#draftState').textContent = ''; }
+      }, 500);
+    });
+    $('#templateBtn').onclick = () => {
+      const idx = quill.getSelection(true)?.index ?? quill.getLength();
+      quill.clipboard.dangerouslyPasteHTML(idx, SUMMARY_TEMPLATE);
+      $('#kind').value = 'summary';
+    };
+    $('#saveBtn').onclick = save;
+    $('#cancelBtn').onclick = () => resetComposer();
+    loadDraft();
+  }
+  const draftKey = () => `study-notes-draft:${user?.id}:${current}`;
+  function setEditorHTML(html) { quill.setContents([]); if (html) quill.clipboard.dangerouslyPasteHTML(0, clean(html)); }
+  function loadDraft() {
+    const d = localStorage.getItem(draftKey());
+    setEditorHTML(d || '');
+    $('#draftState').textContent = d ? '已載入未送出的草稿' : '';
+  }
+  function resetComposer() {
+    editingId = null;
+    $('#composerTitle').textContent = '新增紀錄';
+    $('#saveBtn').textContent = '送出';
+    $('#cancelBtn').classList.add('hidden');
+    $('#kind').value = 'note';
+    loadDraft();
+  }
+
+  async function save() {
+    if (!quill.getText().trim()) { toast('內容是空的'); return; }
+    const content_html = clean(quill.getSemanticHTML());
+    const kind = $('#kind').value;
+    const btn = $('#saveBtn'); btn.disabled = true;
+    const { error } = editingId
+      ? await sb.from('study_notes').update({ content_html, kind }).eq('id', editingId)
+      : await sb.from('study_notes').insert({ session: current, content_html, kind });
+    btn.disabled = false;
+    if (error) { toast('儲存失敗：' + error.message); return; }
+    if (!editingId) localStorage.removeItem(draftKey());
+    toast(editingId ? '已更新' : '已送出');
+    resetComposer();
+    await loadNotes();
+  }
+
+  // ---------- 資料 ----------
+  async function loadNotes() {
+    const { data, error } = await sb.from('study_notes').select('*').order('created_at', { ascending: true });
+    if (error) { toast('讀取失敗：' + error.message); return; }
+    notes = data;
+    render();
+  }
+  function subscribe() {
+    if (channel) return;
+    let t;
+    channel = sb.channel('study_notes_changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'study_notes' }, () => { clearTimeout(t); t = setTimeout(loadNotes, 300); })
+      .subscribe();
+  }
+
+  // ---------- 畫面 ----------
+  function render() {
+    $('#nav').innerHTML = SESSIONS.map((s) => {
+      const n = notes.filter((x) => x.session === s.id).length;
+      return `<a data-id="${s.id}" class="${s.id === current ? 'active' : ''}"><span>${s.week ? `<span class="wk">${s.week}</span>` : ''}${esc(s.title)}</span><span class="count">${n || ''}</span></a>`;
+    }).join('');
+
+    const s = SESSIONS.find((x) => x.id === current);
+    $('#sessionTitle').textContent = (s.week ? s.week + '　' : '') + s.title;
+    $('#sessionDesc').textContent = s.desc;
+
+    // 會議總結排最前，其餘照時間
+    const list = notes.filter((x) => x.session === current)
+      .sort((a, b) => (a.kind === 'summary' ? 0 : 1) - (b.kind === 'summary' ? 0 : 1) || a.created_at.localeCompare(b.created_at));
+    $('#notes').innerHTML = list.length ? list.map((n) => `
+      <article class="note-card ${n.kind}">
+        <div class="note-meta">
+          <b>${esc(n.author_name)}</b>
+          <span class="badge ${n.kind}">${KIND_LABEL[n.kind] ?? n.kind}</span>
+          <span>${fmt(n.created_at)}${n.updated_at && n.updated_at.slice(0, 19) !== n.created_at.slice(0, 19) ? '（已編輯）' : ''}</span>
+          ${n.author_id === user.id ? `<span class="actions"><button data-edit="${n.id}">編輯</button><button class="danger" data-del="${n.id}">刪除</button></span>` : ''}
+        </div>
+        <div class="note-body ql-editor" style="padding: 8px 0 0;">${clean(n.content_html)}</div>
+      </article>`).join('') : '<div class="empty">這次聚會還沒有紀錄，來寫第一則吧。</div>';
+  }
+
+  $('#nav').addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-id]'); if (!a) return;
+    current = a.dataset.id; history.replaceState(null, '', '#' + current);
+    resetComposer(); render();
+  });
+  $('#notes').addEventListener('click', async (e) => {
+    const edit = e.target.closest('[data-edit]');
+    const del = e.target.closest('[data-del]');
+    if (edit) {
+      const n = notes.find((x) => x.id === edit.dataset.edit);
+      editingId = n.id;
+      $('#kind').value = n.kind;
+      setEditorHTML(n.content_html);
+      $('#composerTitle').textContent = '編輯紀錄';
+      $('#saveBtn').textContent = '儲存修改';
+      $('#cancelBtn').classList.remove('hidden');
+      $('#draftState').textContent = '';
+      $('#composer').scrollIntoView({ behavior: 'smooth' });
+    } else if (del) {
+      const btn = del;
+      if (btn.dataset.confirm !== '1') { btn.dataset.confirm = '1'; btn.textContent = '確定刪除？'; setTimeout(() => { btn.dataset.confirm = ''; btn.textContent = '刪除'; }, 3000); return; }
+      const { error } = await sb.from('study_notes').delete().eq('id', btn.dataset.del);
+      if (error) { toast('刪除失敗：' + error.message); return; }
+      if (editingId === btn.dataset.del) resetComposer();
+      toast('已刪除'); await loadNotes();
+    }
+  });
+
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' && user?.id === session?.user?.id) return;
+    if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(() => enter(session));
+  });
+})();
+</script>
+</body>
+</html>
