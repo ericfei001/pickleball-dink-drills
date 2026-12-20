@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>半年練到 4.0 的網前訓練</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{
+  --bg:#F1F4F1; --surface:#FFFFFF; --fg:#17201C; --muted:#56635C; --rule:#D5DCD7; --accent:#245FB0;
+  --c-dink:#2C8A66; --c-judge:#CF5230; --c-third:#2E60C4; --c-combo:#7652BE; --c-rest:#9AA59F;
+  --court:#2D5C9B; --kitchen:#3A6CAD; --surround:#3B7455; --cline:#F6F7F2; --net:#141B26;
+  --ball:#DDF247; --attack:#FF6B4A; --move:#FFFFFF; --pL:#EE7434; --pLtext:#FFFFFF; --pR:#F4F1E8; --pRtext:#1A1F1C;
+  --dtext:#FFFFFF; --halo:rgba(8,16,28,.78); --zone:rgba(221,242,71,.22); --basket:#8A6A3E;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-num:"Barlow Condensed","Arial Narrow","Noto Sans TC",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1411; --surface:#161D19; --fg:#E3E9E5; --muted:#9AA69F; --rule:#28312C; --accent:#86AEF2;
+  --c-dink:#52B58E; --c-judge:#EE7B57; --c-third:#6F95EA; --c-combo:#A585E3; --c-rest:#6E7973;
+  --court:#244B80; --kitchen:#2D5891; --surround:#274B39; --net:#070A0E; --pR:#E8E4D8;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.7}
+a{color:var(--accent)}
+h1,h2,h3{text-wrap:balance;margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.chrome{border-bottom:1px solid var(--rule);background:var(--bg)}
+.chrome .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-block:8px}
+.chrome a{text-decoration:none;font-size:13px;color:var(--muted);padding:3px 10px;border-radius:999px}
+.chrome a.on{background:var(--fg);color:var(--bg);font-weight:700}
+.chrome .sub a.on{background:var(--c-dink);color:#fff}
+.top{padding-block:28px 12px}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:500}
+h1{font-size:clamp(30px,5vw,46px);font-weight:900;line-height:1.15;margin-top:6px}
+.lede{max-width:68ch;color:var(--muted);margin:12px 0 0}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin:16px 0 0;padding:0;list-style:none}
+.facts li{display:flex;align-items:baseline;gap:6px;color:var(--muted);font-size:13px}
+.facts b{font-family:var(--font-num);font-size:26px;color:var(--fg);font-weight:700;line-height:1}
+.switch{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.switch .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px}
+.switch label{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;padding:3px;background:var(--surface)}
+.seg button{all:unset;cursor:pointer;font-size:14px;font-weight:700;padding:4px 14px;border-radius:999px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#groupNote{font-size:13px;color:var(--fg);min-width:0;flex:1 1 280px}
+.timeline{margin-top:28px}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;gap:2px}
+.bar span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;min-width:0}
+.ticks{display:flex;justify-content:space-between;font-family:var(--font-num);font-size:13px;color:var(--muted);margin-top:4px}
+.sched{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 20px;margin:16px 0 0;padding:0;list-style:none}
+.sched li{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:baseline;border-bottom:1px dashed var(--rule);padding-block:4px;font-size:14px}
+.sched .t{font-family:var(--font-num);font-size:16px;color:var(--muted)}
+.sched .m{font-family:var(--font-num);font-size:16px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.cat-dink{background:var(--c-dink)}.cat-volley{background:var(--c-judge)}.cat-serve{background:var(--c-third)}.cat-return{background:var(--c-combo)}.cat-court{background:var(--c-third)}.cat-rally{background:var(--c-combo)}.cat-rest{background:var(--c-rest)}
+.remember{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.remember article{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
+.remember b{display:block;font-size:14px;margin-bottom:4px}
+.remember p{margin:0;color:var(--muted);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);margin:28px 0 0;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.drill{padding-block:36px;border-bottom:1px solid var(--rule)}
+.drill-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:14px}
+.drill-head .time{font-family:var(--font-num);font-size:22px;font-weight:700;color:var(--muted)}
+.mins{font-family:var(--font-num);font-size:18px;font-weight:700}
+.tag{font-size:12px;font-weight:700;color:#fff;border-radius:4px;padding:1px 8px;letter-spacing:.06em}
+.drill-head h2{font-size:clamp(22px,3.2vw,28px);font-weight:900;flex:1 1 100%}
+.drill-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.8fr);gap:22px;align-items:start}
+@media (max-width:820px){.drill-body{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;min-width:0}
+.court{overflow-x:auto;border-radius:8px;background:var(--surround)}
+.court svg{display:block;width:100%;height:auto;min-width:340px}
+figcaption{font-size:14px;margin-top:8px}
+.cues{margin:0;padding-left:1.2em}
+.cues li{margin-bottom:4px}
+.target{margin:14px 0 0;font-weight:500}
+.target::before{content:"達標　";color:var(--muted);font-weight:400;font-size:13px}
+.src{display:inline-block;margin-top:10px;font-size:13px}
+.rest{padding:22px 0;border-bottom:1px solid var(--rule);color:var(--muted)}
+.resources{padding-block:36px 64px}
+.resources h2{font-size:22px;font-weight:900;margin-bottom:8px}
+.resources .lead{color:var(--muted);margin:0 0 14px}
+.res{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.res a{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;text-decoration:none;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;color:var(--fg)}
+.res a:hover{border-color:var(--accent)}
+.res .kind{font-size:12px;font-weight:700;color:#fff;border-radius:4px;padding:1px 7px;align-self:center}
+.res small{grid-column:2;color:var(--muted)}
+.dl{font-family:var(--font-body);font-size:13px;font-weight:700;fill:var(--dtext);paint-order:stroke;stroke:var(--halo);stroke-width:3.5px;stroke-linejoin:round}
+.pt{font-family:var(--font-num);font-size:15px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+</style>
+</head>
+<body>
+
+<div class="chrome">
+  <div class="wrap row" aria-label="網站">
+    <a href="AI-Engineer-學習地圖.html">學習地圖</a>
+    <a href="study-notes.html">讀書會紀錄</a>
+    <a href="pickle-practice.html" class="on">匹克球練習</a>
+  </div>
+  <div class="wrap row sub" aria-label="匹克球練習">
+    <a href="pickle-practice.html">丁克與第三拍</a>
+    <a href="hour-practice.html">1 小時分組</a>
+    <a href="tianyi-4point0.html" class="on">半年 4.0 網前</a>
+  </div>
+</div>
+
+<header class="wrap top">
+  <div class="eyebrow">天一匹克球 · 〈如何在半年練到 4.0?〉 · 改成 4 人與 2 人菜單</div>
+  <h1>半年練到 4.0 的網前訓練</h1>
+  <p class="lede">影片裡天一固定練四項：直線丁克加速、斜線丁克（左右各一輪）、長丁與 reset 的 7-11。他最近另外加了兩項：斜線單打的發接發前三拍，和中場過渡區對抽。重點只有一個：丁克時隨時準備加速，不要養成「只丁不打」的習慣。這頁把六項排成 2.5 小時，4 人用一面場分兩組同時練，2 人一組練同樣內容、少等待、多休息。</p>
+  <ul class="facts">
+    <li><b>150</b>分鐘</li>
+    <li><b>6</b>項訓練</li>
+    <li><b>4</b>人或<b>2</b>人</li>
+  </ul>
+</header>
+
+<div class="switch">
+  <div class="wrap">
+    <label id="groupLabel">今天幾個人</label>
+    <div class="seg" role="group" aria-labelledby="groupLabel">
+      <button type="button" data-g="four" aria-pressed="true">4 人</button>
+      <button type="button" data-g="two" aria-pressed="false">2 人</button>
+    </div>
+    <span id="groupNote"></span>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="timeline" aria-label="時間分配">
+    <div class="bar" id="bar"></div>
+    <div class="ticks"><span>0:00</span><span>0:30</span><span>1:00</span><span>1:30</span><span>2:00</span><span>2:30</span></div>
+    <ul class="sched" id="sched"></ul>
+  </section>
+  <section class="remember" id="remember"></section>
+  <div class="legend" aria-label="圖例">
+    <span><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="var(--pL)"/></svg>左邊球員</span>
+    <span><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="var(--pR)" stroke="var(--muted)" stroke-width="1"/></svg>右邊球員</span>
+    <span><svg width="34" height="10" viewBox="0 0 34 10"><line x1="1" y1="5" x2="33" y2="5" stroke="#B9CC2A" stroke-width="3"/></svg>球路</span>
+    <span><svg width="34" height="10" viewBox="0 0 34 10"><line x1="1" y1="5" x2="33" y2="5" stroke="#B9CC2A" stroke-width="3" stroke-dasharray="6 4"/></svg>發球 / 餵球</span>
+    <span><svg width="34" height="10" viewBox="0 0 34 10"><line x1="1" y1="5" x2="33" y2="5" stroke="var(--attack)" stroke-width="4"/></svg>加速</span>
+    <span><svg width="18" height="14" viewBox="0 0 18 14"><rect x="1" y="1" width="16" height="12" rx="2" fill="rgba(221,242,71,.35)" stroke="#DDF247"/></svg>目標區</span>
+  </div>
+  <div id="drills"></div>
+  <section class="resources">
+    <h2 id="resTitle">學習資源</h2>
+    <p class="lead" id="resLead"></p>
+    <ul class="res" id="res"></ul>
+  </section>
+</main>
+
+<script>
+(function(){
+const CATS={
+  dink:['丁克','var(--c-dink)'],
+  attack:['加速','var(--c-judge)'],
+  reset:['長丁','var(--c-third)'],
+  serve:['發接發','var(--c-combo)'],
+  hands:['對抽','var(--c-judge)'],
+  game:['比賽','var(--c-third)'],
+  rest:['休息','var(--c-rest)']
+};
+const V='https://www.youtube.com/watch?v=TDVdQvUFKNE';
+const VT=s=>V+'&t='+s+'s';
+
+const GROUPS={
+four:{
+  note:'一面場分成兩個半場或兩條對角，兩組同時打。每一段打完就換搭檔或換邊，讓每個人都跟另外三人對打過。',
+  remember:[
+    ['丁克就是在等加速','只丁不加速會養成壞習慣：對手一加速你沒準備，也沒有前傾去抓高球。每一拍丁完，拍子回到身前，準備下一拍被打。'],
+    ['丁完回中間','斜線丁完很多人不回中間，被 ATP（繞柱）或打直線就沒救。丁太斜本身就是失誤，對手會用 ATP 處罰你。'],
+    ['來球旋轉不一樣','網前餵的長丁和真正接發回來的球，旋轉、節奏完全不同。所以長丁之外，要練斜線單打的前三拍。']
+  ],
+  resLead:'影片按段落附上時間點。站內兩份菜單可以和這份輪替。',
+  res:[
+    ['中文影片','如何在半年練到 4.0?・天一匹克球',V,'這頁的六項訓練都來自這支影片。'],
+    ['中文影片','直線丁克加速（0:50）',VT(50),'丁一兩分鐘就進入可加速模式，11 分打三場。'],
+    ['中文影片','斜線丁克與 ATP（2:52）',VT(172),'先熱身 5–10 球，左右各打 11 分。'],
+    ['中文影片','長丁、reset、7-11（5:26）',VT(326),'先練 reset，再長丁、計分。'],
+    ['中文影片','發接發與中場對抽（8:26）',VT(506),'斜線單打打到第三拍就停；過渡區直接對抽。'],
+    ['站內','丁克與第三拍・兩小時','pickle-practice.html','另一份網前菜單，可以隔週輪替。'],
+    ['站內','1 小時分組','hour-practice.html','人多、時間短時用。']
+  ],
+  sched:[
+    ['0:00','直線丁克熱身',8,'dink'],
+    ['0:08','直線丁克・可加速',20,'attack'],
+    ['0:28','斜線丁克・第一邊',15,'dink'],
+    ['0:43','斜線丁克・換邊',15,'dink'],
+    ['0:58','喝水',5,'rest'],
+    ['1:03','Reset 擋回廚房',10,'reset'],
+    ['1:13','7-11 長丁',20,'reset'],
+    ['1:33','喝水',5,'rest'],
+    ['1:38','斜線單打前三拍',25,'serve'],
+    ['2:03','中場對抽',15,'hands'],
+    ['2:18','雙打收尾',12,'game']
+  ],
+  drills:[
+    {id:'f1',time:'0:00–0:08',min:8,cat:'dink',title:'直線丁克熱身',
+     caption:'兩條直線，各兩人對丁。這段不計分、不加速，只是把手感找回來。',
+     cues:['站在廚房線上，膝蓋彎，拍子在身前','球的最高點在自己這一側，往對方廚房推','每丁完一拍，拍子回到身前'],
+     target:'每條線連續 20 拍不失誤，就可以進下一段',
+     src:['影片 0:50 直線熱身',VT(50)],
+     dia:{lanes:[10],
+       pl:[['A',13.5,5,'L'],['B',30.5,5,'R'],['C',13.5,15,'L'],['D',30.5,15,'R']],
+       paths:[['ball','A','B',-1.5],['ball','B','A',-1.5],['ball','C','D',-1.5],['ball','D','C',-1.5]]}},
+    {id:'f2',time:'0:08–0:28',min:20,cat:'attack',title:'直線丁克，隨時可以加速',
+     caption:'同樣兩條直線，改成計分：隨便一人先發球（丁過去），之後丁來丁去，任何一拍都可以加速，落地或空中都行。11 分，三場打滿，不管誰先贏兩場。',
+     cues:['每一拍都假設對手會加速：重心前傾、拍子在胸前','對手丁高了，往前抓起來的球進攻','之後可以加入直線 lob，但直線 lob 風險高，少用'],
+     target:'打滿三場 11 分。第二場起，被加速時至少一半擋得回去',
+     src:['影片 1:10 為什麼要加速',VT(70)],
+     dia:{lanes:[10],
+       pl:[['A',13.5,5,'L'],['B',30.5,5,'R'],['C',13.5,15,'L'],['D',30.5,15,'R']],
+       paths:[['ball','B','A',1.4],['attack','A','B',1.4,'丁高了就加速',22,1.6],
+              ['ball','C','D',-1.3],['ball','D','C',-1.3,'其餘丁來丁去',22,18.6]]}},
+    {id:'f3',time:'0:28–0:43',min:15,cat:'dink',title:'斜線丁克，第一邊',
+     caption:'兩條對角同時打。先熱身 5 到 10 球再開始算分，一樣 11 分、三場打滿。可以加速，也可以 ATP（繞網柱）。',
+     cues:['丁完回到自己這半邊的中間','丁太斜就是失誤：對手會用 ATP 繞柱回來','加速前先看一眼另一條對角的球，別打到人'],
+     target:'三場打滿。整段被 ATP 打穿不超過 2 次',
+     src:['影片 2:52 斜線丁克',VT(172)],
+     dia:{
+       pl:[['A',13.5,3.5,'L'],['C',13.5,16.5,'L'],['B',30.5,3.5,'R'],['D',30.5,16.5,'R']],
+       tags:[[22,22.4,'ATP：從網柱外繞回來']],
+       paths:[['ball','A','D',1.3],['ball','D','A',1.3],['ball','C','B',-1.3],['ball','B','C',-1.3]]}},
+    {id:'f4',time:'0:43–0:58',min:15,cat:'dink',title:'斜線丁克，換邊',
+     caption:'A 和 C 對調、B 和 D 對調，換成另一條對角。剛才正手斜線的人，這輪換反手斜線。規則一樣。',
+     cues:['換邊後先熱身 5 到 10 球','正手、反手都要能丁斜線，也要能加速','打完一分，兩人都回到中間再發下一球'],
+     target:'三場打滿。兩邊加起來，你在哪一邊失誤比較多，記下來',
+     src:['影片 3:44 左邊丁完換右邊',VT(224)],
+     dia:{
+       pl:[['C',13.5,3.5,'L'],['A',13.5,16.5,'L'],['D',30.5,3.5,'R'],['B',30.5,16.5,'R']],
+       paths:[['ball','C','B',1.3],['ball','B','C',1.3],['ball','A','D',-1.3],['ball','D','A',-1.3]]}},
+    {id:'fr1',time:'0:58–1:03',min:5,cat:'rest',title:'喝水'},
+    {id:'f5',time:'1:03–1:13',min:10,cat:'reset',title:'Reset：把加速擋回廚房',
+     caption:'兩條直線。一人在廚房線往後場的人身上打，後場的人把球擋回對方廚房。10 球換人，換兩次。',
+     cues:['後場的人拍面固定，卸力，不揮拍','擋完往前走一步，不要站在原地','網前的人打中等力道，目的是讓對方練，不是得分'],
+     target:'10 球至少 6 球落進對方廚房',
+     src:['影片 5:26 先練 reset',VT(326)],
+     dia:{lanes:[10],
+       zones:[[22.4,1,6.4,8,'擋回這裡']],
+       pl:[['A',5,5,'L'],['B',30.5,5,'R'],['C',5,15,'L'],['D',30.5,15,'R']],
+       paths:[['attack','B','A',1.6,'中等力道打過來',20,-0.2],['ball','A',[25.6,6],1.2,'reset',12,8.2],
+              ['attack','D','C',-1.6],['ball','C',[25.6,14],-1.2]]}},
+    {id:'f6',time:'1:13–1:33',min:20,cat:'reset',title:'7-11 長丁',
+     caption:'每條直線一人在網前、一人在後場。後場的人用長丁或 reset 往前推進；網前的人可以丁、可以加速。後場先拿 7 分贏，網前先拿 11 分贏。一局打完換角色。',
+     cues:['後場：球低就丁，能往前一步就往前','網前：對方的球高才打，不要硬打低球','兩條線都打完一局，換對手再打'],
+     target:'每人當後場至少兩局。記下自己當後場拿了幾分',
+     src:['影片 6:16 7-11',VT(376)],
+     dia:{lanes:[10],
+       pl:[['A',3,5,'L'],['B',30.5,5,'R'],['C',13.5,15,'L'],['D',41,15,'R']],
+       tags:[[8,-1.6,'後場 7 分贏'],[36,21.6,'後場 7 分贏']],
+       paths:[['ball','A','B',-1.8,'長丁推進',12,7.8],['attack','B',[6,4.5],-1.8],
+              ['ball','D','C',1.8],['attack','C',[38,15.5],1.8,'網前 11 分贏',22,12.2]]}},
+    {id:'fr2',time:'1:33–1:38',min:5,cat:'rest',title:'喝水'},
+    {id:'f7',time:'1:38–2:03',min:25,cat:'serve',title:'斜線單打，只打前三拍',
+     caption:'一條對角打單打：發球、接發、第三拍，第三拍過網就結束。換人、換另一邊發。另一組兩人在場邊等，兼當線審；每 5 球兩組交換上場。',
+     cues:['接發回深，回完往前上網','第三拍用丁球（drop）放進廚房，或看情況抽球','每一球都是真的發球旋轉，這是長丁練不到的'],
+     target:'自己發球時，10 次至少 5 次第三拍落進對方廚房',
+     src:['影片 8:26 發接發',VT(506)],
+     dia:{
+       zones:[[22.4,0.5,6.4,9,'第三拍落點']],
+       pl:[['A',-1.2,15,'L'],['B',44.6,5,'R']],
+       tags:[[22,-1.6,'另一組在場邊等']],
+       paths:[['feed','A',[36,5],1.3,'① 發球',33,10.6],['ball','B',[6,16],-1.4,'② 接發回深',10,19.4],
+              ['ball',[6,16],[25.6,5],-1.6,'③ 第三拍',10,9.4]]}},
+    {id:'f8',time:'2:03–2:18',min:15,cat:'hands',title:'中場對抽',
+     caption:'從廚房線往後退兩步，站在過渡區。兩人直接對抽對打。上半段只用正手對抽，下半段正反手都可以。',
+     cues:['球過來直接平打過去，不要一直碰過去 reset','沒時間發力就擋，但要養成先準備的習慣','拍子在胸前，準備的時間比較多'],
+     target:'每條線連續 10 拍不掉球；之後開始算分',
+     src:['影片 9:44 中場對抽',VT(584)],
+     dia:{lanes:[10],
+       zones:[[8,0.5,6,19,''],[30,0.5,6,19,'']],
+       pl:[['A',11,5,'L'],['B',33,5,'R'],['C',11,15,'L'],['D',33,15,'R']],
+       tags:[[11,21.6,'過渡區'],[33,21.6,'過渡區']],
+       paths:[['attack','A','B',-1.2],['attack','B','A',-1.2],['attack','C','D',-1.2],['attack','D','C',-1.2,'平打對抽',22,18.6]]}},
+    {id:'f9',time:'2:18–2:30',min:12,cat:'game',title:'雙打收尾',
+     caption:'影片沒有這一段，是為了 4 人把前面串起來。打一般雙打，規則只加一條：網前丁克時，球高就要加速。',
+     cues:['接發的人回深後馬上上網','第三拍盡量用丁球','網前每一拍都準備被加速'],
+     target:'打到 11 分，兩隊加起來低球亂加速 0 次'}
+  ]
+},
+two:{
+  note:'兩個人用半面場或一條對角。不用等人，擊球次數是 4 人的兩倍，所以多排了休息。',
+  remember:[
+    ['丁克就是在等加速','只丁不加速會養成壞習慣：對手一加速你沒準備，也沒有前傾去抓高球。每一拍丁完，拍子回到身前，準備下一拍被打。'],
+    ['丁完回中間','斜線丁完很多人不回中間，被 ATP（繞柱）或打直線就沒救。丁太斜本身就是失誤，對手會用 ATP 處罰你。'],
+    ['來球旋轉不一樣','網前餵的長丁和真正接發回來的球，旋轉、節奏完全不同。所以長丁之外，要練斜線單打的前三拍。']
+  ],
+  resLead:'影片按段落附上時間點。站內兩份菜單可以和這份輪替。',
+  res:null,
+  sched:[
+    ['0:00','直線丁克熱身',8,'dink'],
+    ['0:08','直線丁克・可加速',20,'attack'],
+    ['0:28','斜線丁克・左',15,'dink'],
+    ['0:43','斜線丁克・右',15,'dink'],
+    ['0:58','喝水',5,'rest'],
+    ['1:03','Reset 擋回廚房',10,'reset'],
+    ['1:13','7-11 長丁',20,'reset'],
+    ['1:33','喝水',7,'rest'],
+    ['1:40','斜線單打前三拍',20,'serve'],
+    ['2:00','中場對抽',12,'hands'],
+    ['2:12','喝水',5,'rest'],
+    ['2:17','斜線單打打完整分',13,'game']
+  ],
+  drills:[
+    {id:'t1',time:'0:00–0:08',min:8,cat:'dink',title:'直線丁克熱身',
+     caption:'兩人在同一條直線對丁。這段不計分、不加速。',
+     cues:['站在廚房線上，膝蓋彎，拍子在身前','球的最高點在自己這一側，往對方廚房推','每丁完一拍，拍子回到身前'],
+     target:'連續 20 拍不失誤，就可以進下一段',
+     src:['影片 0:50 直線熱身',VT(50)],
+     dia:{lanes:[10],
+       pl:[['A',13.5,5,'L'],['B',30.5,5,'R']],
+       paths:[['ball','A','B',-1.5],['ball','B','A',-1.5]]}},
+    {id:'t2',time:'0:08–0:28',min:20,cat:'attack',title:'直線丁克，隨時可以加速',
+     caption:'改成計分：一人先丁過去，之後任何一拍都可以加速，落地或空中都行。11 分，三場打滿。',
+     cues:['每一拍都假設對手會加速：重心前傾、拍子在胸前','對手丁高了，往前抓起來的球進攻','之後可以加入直線 lob，但少用'],
+     target:'打滿三場。第二場起，被加速時至少一半擋得回去',
+     src:['影片 1:10 為什麼要加速',VT(70)],
+     dia:{lanes:[10],
+       pl:[['A',13.5,5,'L'],['B',30.5,5,'R']],
+       paths:[['ball','B','A',1.4,'丁來丁去',22,8.4],['attack','A','B',1.4,'丁高了就加速',22,1.6]]}},
+    {id:'t3',time:'0:28–0:43',min:15,cat:'dink',title:'斜線丁克，左邊',
+     caption:'兩人站各自的左半邊，打一條對角。先熱身 5 到 10 球再算分，11 分、三場打滿。可以加速，也可以 ATP。',
+     cues:['丁完回到自己這半邊的中間','丁太斜就是失誤：對手會用 ATP 繞柱回來','只有兩個人，ATP 和直線都可以放心打'],
+     target:'三場打滿。整段被 ATP 打穿不超過 2 次',
+     src:['影片 2:52 斜線丁克',VT(172)],
+     dia:{
+       pl:[['A',13.5,16.5,'L'],['B',30.5,3.5,'R']],
+       paths:[['ball','A','B',-1.3],['ball','B','A',-1.3]]}},
+    {id:'t4',time:'0:43–0:58',min:15,cat:'dink',title:'斜線丁克，右邊',
+     caption:'兩人都移到右半邊，換另一條對角。規則一樣。',
+     cues:['換邊後先熱身 5 到 10 球','正手、反手都要能丁斜線，也要能加速','打完一分，兩人都回到中間再發下一球'],
+     target:'三場打滿。記下哪一邊失誤比較多',
+     src:['影片 3:44 左邊丁完換右邊',VT(224)],
+     dia:{
+       pl:[['A',13.5,3.5,'L'],['B',30.5,16.5,'R']],
+       paths:[['ball','A','B',1.3],['ball','B','A',1.3]]}},
+    {id:'tr1',time:'0:58–1:03',min:5,cat:'rest',title:'喝水'},
+    {id:'t5',time:'1:03–1:13',min:10,cat:'reset',title:'Reset：把加速擋回廚房',
+     caption:'B 在廚房線往 A 身上打，A 從後場把球擋回 B 的廚房。10 球換人，換兩次。',
+     cues:['後場的人拍面固定，卸力，不揮拍','擋完往前走一步','網前的人打中等力道'],
+     target:'10 球至少 6 球落進對方廚房',
+     src:['影片 5:26 先練 reset',VT(326)],
+     dia:{lanes:[10],
+       zones:[[22.4,1,6.4,8,'擋回這裡']],
+       pl:[['A',5,5,'L'],['B',30.5,5,'R']],
+       paths:[['attack','B','A',1.6,'中等力道打過來',20,-0.2],['ball','A',[25.6,6],1.2,'reset',12,8.2]]}},
+    {id:'t6',time:'1:13–1:33',min:20,cat:'reset',title:'7-11 長丁',
+     caption:'一人網前、一人後場，打同一條直線。後場先拿 7 分贏，網前先拿 11 分贏。一局換角色，大約打四局。',
+     cues:['後場：球低就丁，能往前一步就往前','網前：對方的球高才打','影片也提醒：直線長丁對實戰有限，這段做完一定要接下一段的斜線單打'],
+     target:'每人當後場兩局。記下自己當後場拿了幾分',
+     src:['影片 6:16 7-11',VT(376)],
+     dia:{lanes:[10],
+       pl:[['A',3,5,'L'],['B',30.5,5,'R']],
+       tags:[[8,-1.6,'後場 7 分贏'],[30.5,-1.6,'網前 11 分贏']],
+       paths:[['ball','A','B',-1.8,'長丁推進',12,7.8],['attack','B',[6,4.5],-1.8]]}},
+    {id:'tr2',time:'1:33–1:40',min:7,cat:'rest',title:'喝水'},
+    {id:'t7',time:'1:40–2:00',min:20,cat:'serve',title:'斜線單打，只打前三拍',
+     caption:'發球、接發、第三拍，第三拍過網就結束。每一球換發球的人，每 10 球換另一邊（左右半場）。',
+     cues:['接發回深，回完往前上網','第三拍用丁球（drop）放進廚房，或看情況抽球','每一球都是真的發球旋轉，這是長丁練不到的'],
+     target:'自己發球時，10 次至少 5 次第三拍落進對方廚房',
+     src:['影片 8:26 發接發',VT(506)],
+     dia:{
+       zones:[[22.4,0.5,6.4,9,'第三拍落點']],
+       pl:[['A',-1.2,15,'L'],['B',44.6,5,'R']],
+       paths:[['feed','A',[36,5],1.3,'① 發球',33,10.6],['ball','B',[6,16],-1.4,'② 接發回深',10,19.4],
+              ['ball',[6,16],[25.6,5],-1.6,'③ 第三拍',10,9.4]]}},
+    {id:'t8',time:'2:00–2:12',min:12,cat:'hands',title:'中場對抽',
+     caption:'兩人從廚房線往後退兩步，站在過渡區直接對抽。先正手對正手，後半段正反手都可以。',
+     cues:['球過來直接平打過去，不要一直碰過去 reset','沒時間發力就擋，但要養成先準備的習慣','拍子在胸前'],
+     target:'連續 10 拍不掉球；之後開始算分',
+     src:['影片 9:44 中場對抽',VT(584)],
+     dia:{lanes:[10],
+       zones:[[8,0.5,6,9,''],[30,0.5,6,9,'']],
+       pl:[['A',11,5,'L'],['B',33,5,'R']],
+       tags:[[11,11.8,'過渡區'],[33,11.8,'過渡區']],
+       paths:[['attack','A','B',-1.2],['attack','B','A',-1.2,'平打對抽',22,8.6]]}},
+    {id:'tr3',time:'2:12–2:17',min:5,cat:'rest',title:'喝水'},
+    {id:'t9',time:'2:17–2:30',min:13,cat:'game',title:'斜線單打，打完整分',
+     caption:'影片沒有這一段，是為了 2 人把前面串起來。斜線單打照常計分，不再打到第三拍就停。',
+     cues:['發球後等接發落地，第三拍放進廚房再上網','到網前就照前面的規則：低丁高打','打完一場換另一條對角'],
+     target:'打兩場 11 分，左右對角各一場'}
+  ]
+}
+};
+GROUPS.two.res=GROUPS.four.res;
+
+const F=x=>40+x*10, G=y=>40+y*10;
+const STY={ball:'stroke:var(--ball);stroke-width:2.6',feed:'stroke:var(--ball);stroke-width:2.4;stroke-dasharray:7 5',
+           attack:'stroke:var(--attack);stroke-width:4',move:'stroke:var(--move);stroke-width:2;stroke-dasharray:3 4;opacity:.9'};
+const MK={ball:'b',feed:'b',attack:'a',move:'m'};
+
+function court(d,key){
+  const P={}; d.pl.forEach(p=>P[p[0]]={x:p[1],y:p[2]});
+  let s=`<svg viewBox="0 0 520 280" role="img" aria-label="場地示意圖"><defs>`+
+   [['b','var(--ball)'],['a','var(--attack)'],['m','var(--move)']].map(([k,c])=>
+   `<marker id="mk-${k}-${key}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,1 L10,5 L0,9 z" style="fill:${c}"/></marker>`).join('')+`</defs>`;
+  s+=`<rect width="520" height="280" style="fill:var(--surround)"/>`;
+  s+=`<rect x="${F(0)}" y="${G(0)}" width="440" height="200" style="fill:var(--court)"/>`;
+  s+=`<rect x="${F(15)}" y="${G(0)}" width="140" height="200" style="fill:var(--kitchen)"/>`;
+  (d.zones||[]).forEach(z=>{s+=`<rect x="${F(z[0])}" y="${G(z[1])}" width="${z[2]*10}" height="${z[3]*10}" rx="4" style="fill:var(--zone);stroke:var(--ball);stroke-width:1.5;stroke-dasharray:4 4"/>`;
+    if(z[4]) s+=`<text class="dl" x="${F(z[0]+z[2]/2)}" y="${G(z[1]+z[3])-10}" text-anchor="middle">${z[4]}</text>`;});
+  const ln='stroke:var(--cline);stroke-width:2;fill:none';
+  s+=`<rect x="${F(0)}" y="${G(0)}" width="440" height="200" style="${ln}"/>`;
+  s+=`<line x1="${F(15)}" y1="${G(0)}" x2="${F(15)}" y2="${G(20)}" style="${ln}"/><line x1="${F(29)}" y1="${G(0)}" x2="${F(29)}" y2="${G(20)}" style="${ln}"/>`;
+  s+=`<line x1="${F(0)}" y1="${G(10)}" x2="${F(15)}" y2="${G(10)}" style="${ln}"/><line x1="${F(29)}" y1="${G(10)}" x2="${F(44)}" y2="${G(10)}" style="${ln}"/>`;
+  (d.lanes||[]).forEach(y=>{s+=`<line x1="${F(-2)}" y1="${G(y)}" x2="${F(46)}" y2="${G(y)}" style="stroke:var(--ball);stroke-width:1.5;stroke-dasharray:2 6;opacity:.75"/>`;});
+  s+=`<line x1="${F(22)}" y1="${G(-1.2)}" x2="${F(22)}" y2="${G(21.2)}" style="stroke:var(--net);stroke-width:5"/>`;
+  s+=`<line x1="${F(22)}" y1="${G(-1.2)}" x2="${F(22)}" y2="${G(21.2)}" style="stroke:var(--cline);stroke-width:1;stroke-dasharray:2 3;opacity:.6"/>`;
+  (d.tags||[]).forEach(t=>{s+=`<text class="dl" x="${F(t[0])}" y="${G(t[1])}" text-anchor="middle">${t[2]}</text>`;});
+  const pt=r=>typeof r==='string'?{...P[r],pl:true}:{x:r[0],y:r[1],pl:false};
+  const labels=[];
+  d.paths.forEach(p=>{
+    const [type,fr,to,bend,label,lx,ly]=p; let a=pt(fr),b=pt(to);
+    let dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+    const sa=a.pl?1.4:0, sb=b.pl?1.6:0;
+    const A={x:a.x+ux*sa,y:a.y+uy*sa}, B={x:b.x-ux*sb,y:b.y-uy*sb};
+    const nx=-uy,ny=ux, C={x:(A.x+B.x)/2+nx*bend,y:(A.y+B.y)/2+ny*bend};
+    s+=`<path d="M${F(A.x)},${G(A.y)} Q${F(C.x)},${G(C.y)} ${F(B.x)},${G(B.y)}" style="fill:none;${STY[type]}" marker-end="url(#mk-${MK[type]}-${key})"/>`;
+    if(label){const X=lx!=null?lx:.25*A.x+.5*C.x+.25*B.x, Y=ly!=null?ly:.25*A.y+.5*C.y+.25*B.y-0.6;
+      labels.push(`<text class="dl" x="${F(X)}" y="${G(Y)}" text-anchor="middle">${label}</text>`);}
+  });
+  d.pl.forEach(p=>{const [id,x,y,side]=p,X=F(x),Y=G(y);
+    s+=`<circle cx="${X}" cy="${Y}" r="11" style="fill:var(--p${side});stroke:var(--net);stroke-width:1.5"/><text class="pt" x="${X}" y="${Y+1}" style="fill:var(--p${side}text)">${id}</text>`;});
+  return s+labels.join('')+`</svg>`;
+}
+
+function render(g){
+  const group=GROUPS[g];
+  document.getElementById('groupNote').textContent=group.note;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===g)));
+  document.getElementById('bar').innerHTML=group.sched.map(s=>`<span style="flex:${s[2]};background:${CATS[s[3]][1]}" title="${s[1]}">${s[2]>=10?s[1]:''}</span>`).join('');
+  document.getElementById('sched').innerHTML=group.sched.map(s=>`<li><span class="t">${s[0]}</span><span><i class="dot" style="background:${CATS[s[3]][1]}"></i>${s[1]}</span><span class="m">${s[2]}′</span></li>`).join('');
+  document.getElementById('remember').innerHTML=group.remember.map(r=>`<article><b>${r[0]}</b><p>${r[1]}</p></article>`).join('');
+  document.getElementById('drills').innerHTML=group.drills.map(d=>{
+    if(d.cat==='rest') return `<p class="rest">${d.time}　喝水 ${d.min} 分鐘。球這時才撿。</p>`;
+    const [cl,cc]=CATS[d.cat];
+    return `<section class="drill" id="${d.id}">
+      <div class="drill-head"><span class="time">${d.time}</span><span class="mins">${d.min} 分</span>
+        <span class="tag" style="background:${cc}">${cl}</span><h2>${d.title}</h2></div>
+      <div class="drill-body">
+        ${d.dia?`<figure><div class="court">${court(d.dia,d.id)}</div><figcaption>${d.caption}</figcaption></figure>`:`<p>${d.caption}</p>`}
+        <div>
+          <ul class="cues">${d.cues.map(c=>`<li>${c}</li>`).join('')}</ul>
+          <p class="target">${d.target}</p>
+          ${d.src?`<a class="src" href="${d.src[1]}" ${d.src[1].startsWith('http')?'target="_blank" rel="noopener"':''}>看：${d.src[0]}</a>`:''}
+        </div>
+      </div></section>`;
+  }).join('');
+  const kindColor={ '中文影片':'var(--c-judge)','英文影片':'var(--c-third)','文章':'var(--c-combo)','圖解':'var(--c-dink)','站內':'var(--c-dink)' };
+  document.getElementById('resTitle').textContent='影片與延伸';
+  document.getElementById('resLead').textContent=group.resLead;
+  document.getElementById('res').innerHTML=group.res.map(r=>{
+    const ext=r[2].startsWith('http');
+    return `<li><a href="${r[2]}" ${ext?'target="_blank" rel="noopener"':''}><span class="kind" style="background:${kindColor[r[0]]||'var(--c-rest)'}">${r[0]}</span><span>${r[1]}</span><small>${r[3]}</small></a></li>`;
+  }).join('');
+  try{localStorage.setItem('pb-tianyi',g)}catch(e){}
+}
+
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>render(b.dataset.g)));
+let start='four';
+try{const v=localStorage.getItem('pb-tianyi'); if(v==='four'||v==='two') start=v;}catch(e){}
+if(location.hash==='#four'||location.hash==='#two') start=location.hash.slice(1);
+render(start);
+})();
+</script>
+</body>
+</html>
